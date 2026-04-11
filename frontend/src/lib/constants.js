@@ -1,13 +1,4 @@
-export const ORDER_STATUSES = [
-  "pending",
-  "confirmed",
-  "driver_assigned",
-  "picked_up",
-  "washing",
-  "out_for_delivery",
-  "delivered",
-  "cancelled",
-];
+// ORDER_STATUSES removed — use ORDER_STATUSES from utils/orderHelpers.js instead
 
 export const ROLES = {
   CUSTOMER: "customer",

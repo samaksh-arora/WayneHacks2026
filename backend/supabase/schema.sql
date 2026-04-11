@@ -7,11 +7,9 @@ create type user_role as enum ('customer', 'driver', 'admin');
 
 -- Enum: order status lifecycle
 create type order_status as enum (
-  'pending',
-  'confirmed',
-  'driver_assigned',
+  'scheduled',
   'picked_up',
-  'washing',
+  'at_laundromat',
   'out_for_delivery',
   'delivered',
   'cancelled'
@@ -37,7 +35,7 @@ create table orders (
   id uuid primary key default gen_random_uuid(),
   customer_id uuid not null references profiles (id),
   driver_id uuid references profiles (id),
-  status order_status not null default 'pending',
+  status order_status not null default 'scheduled',
   pickup_address text not null,
   delivery_address text not null,
   pickup_time timestamptz not null,

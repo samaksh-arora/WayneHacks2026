@@ -145,5 +145,25 @@ export function useOrders() {
     }
   }
 
-  return { orders, loading, createOrder, updateOrderStatus };
+  /**
+   * Claim an unassigned order. Sets driver_id to the current user and records
+   * the calculated price. The order status stays "scheduled" until the driver
+   * physically confirms the pickup via StatusUpdater.
+   *
+   * @param {string} orderId - UUID of the order to claim.
+   * @param {number} totalCents - Calculated price in cents.
+   * @returns {Promise<void>}
+   */
+  async function acceptOrder(orderId, totalCents) {
+    if (!user) throw new Error("Must be authenticated to accept an order");
+
+    const { error } = await supabase
+      .from("orders")
+      .update({ driver_id: user.id, total_cents: totalCents })
+      .eq("id", orderId);
+
+    if (error) throw error;
+  }
+
+  return { orders, loading, createOrder, updateOrderStatus, acceptOrder };
 }

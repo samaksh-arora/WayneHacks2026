@@ -175,6 +175,22 @@ create trigger on_auth_user_created
   for each row execute function public.handle_new_user();
 
 -- =============================================
+-- Missing RLS policies (run these in Supabase SQL editor)
+-- =============================================
+
+-- Drivers need to see unassigned scheduled orders so they can claim them.
+-- Without this, the .or(`driver_id.eq.${uid},status.eq.scheduled`) in
+-- useOrders only returns already-assigned orders.
+create policy "Drivers see unassigned scheduled orders"
+  on orders for select using (status = 'scheduled' and driver_id is null);
+
+-- Drivers need to UPDATE an unassigned order to claim it (set driver_id).
+-- The existing "Drivers can update assigned orders" policy only covers rows
+-- where driver_id already equals the driver — it can't cover the claim step.
+create policy "Drivers can claim unassigned scheduled orders"
+  on orders for update using (status = 'scheduled' and driver_id is null);
+
+-- =============================================
 -- Updated-at trigger
 -- =============================================
 create or replace function set_updated_at()

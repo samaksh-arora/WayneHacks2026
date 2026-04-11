@@ -1,10 +1,24 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
+import { useAuth } from "../../hooks/useAuth";
 
 export default function Register() {
   const navigate = useNavigate();
-  const [form, setForm] = useState({ full_name: "", email: "", password: "" });
+  const { user, role, loading: authLoading } = useAuth();
+
+  // Navigate once auth state has fully resolved after sign-up
+  useEffect(() => {
+    if (!authLoading && user && role) {
+      navigate(`/${role}`, { replace: true });
+    }
+  }, [user, role, authLoading]);
+  const [form, setForm] = useState({
+    full_name: "",
+    email: "",
+    password: "",
+    role: "customer",
+  });
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -12,15 +26,27 @@ export default function Register() {
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
   }
 
+  function handleRoleSelect(role) {
+    setForm((f) => ({ ...f, role }));
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError(null);
     setLoading(true);
 
-    // 1. Create auth user
-    const { data, error: signUpError } = await supabase.auth.signUp({
+    // Pass full_name and role as user metadata.
+    // The handle_new_user DB trigger reads this and creates the profiles row
+    // automatically — no separate INSERT needed.
+    const { error: signUpError } = await supabase.auth.signUp({
       email: form.email,
       password: form.password,
+      options: {
+        data: {
+          full_name: form.full_name,
+          role: form.role,
+        },
+      },
     });
 
     if (signUpError) {
@@ -29,20 +55,7 @@ export default function Register() {
       return;
     }
 
-    // 2. Insert profile row
-    const { error: profileError } = await supabase.from("profiles").insert({
-      id: data.user.id,
-      full_name: form.full_name,
-      role: "customer",
-    });
-
-    if (profileError) {
-      setError(profileError.message);
-      setLoading(false);
-      return;
-    }
-
-    navigate("/customer");
+    // On success: onAuthStateChange updates AuthContext → useEffect above navigates
   }
 
   return (
@@ -57,6 +70,34 @@ export default function Register() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">I am a…</label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => handleRoleSelect("customer")}
+                className={`py-2 px-4 rounded-lg text-sm font-medium border transition-colors ${
+                  form.role === "customer"
+                    ? "bg-blue-600 text-white border-blue-600"
+                    : "bg-white text-gray-700 border-gray-300 hover:border-blue-400"
+                }`}
+              >
+                Customer
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRoleSelect("driver")}
+                className={`py-2 px-4 rounded-lg text-sm font-medium border transition-colors ${
+                  form.role === "driver"
+                    ? "bg-blue-600 text-white border-blue-600"
+                    : "bg-white text-gray-700 border-gray-300 hover:border-blue-400"
+                }`}
+              >
+                Driver
+              </button>
+            </div>
+          </div>
+
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Full name</label>
             <input

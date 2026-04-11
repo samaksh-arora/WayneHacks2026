@@ -1,82 +1,52 @@
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
+import { useAuth } from "../hooks/useAuth";
 
 export default function AdminLayout() {
+  const { profile } = useAuth();
   const navigate = useNavigate();
 
-  async function handleLogout() {
+  async function handleSignOut() {
     await supabase.auth.signOut();
     navigate("/login");
   }
 
+  const navClass = ({ isActive }) =>
+    `text-sm font-medium transition-colors ${
+      isActive ? "text-blue-600" : "text-gray-600 hover:text-blue-600"
+    }`;
+
   return (
-    <div style={{ background: "#0a0a0a", minHeight: "100dvh", color: "#f0f0f0" }}>
-      <nav style={{
-        background: "#111",
-        borderBottom: "1px solid #1a1a1a",
-        padding: "0 16px",
-        display: "flex",
-        alignItems: "center",
-        height: 52,
-        position: "sticky",
-        top: 0,
-        zIndex: 10,
-        gap: 4,
-      }}>
-        <span style={{
-          color: "#fff",
-          fontWeight: 800,
-          fontSize: 16,
-          letterSpacing: 0.3,
-          marginRight: "auto",
-        }}>
-          Sudsly <span style={{ color: "#7c3aed" }}>Admin</span>
-        </span>
-
-        <NavItem to="/admin" label="Dashboard" end />
-        <NavItem to="/admin/orders" label="Orders" />
-        <NavItem to="/admin/revenue" label="Revenue" />
-        <NavItem to="/admin/users" label="Users" />
-
-        <button
-          onClick={handleLogout}
-          style={{
-            background: "none",
-            border: "none",
-            color: "#444",
-            fontSize: 13,
-            cursor: "pointer",
-            padding: "6px 10px",
-            marginLeft: 6,
-          }}
-        >
-          Logout
-        </button>
+    <div className="min-h-screen bg-gray-50">
+      <nav className="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-6">
+          <span className="text-xl font-bold text-blue-600">Sudsly Admin</span>
+          <NavLink to="/admin" end className={navClass}>
+            Dashboard
+          </NavLink>
+          <NavLink to="/admin/orders" className={navClass}>
+            Orders
+          </NavLink>
+          <NavLink to="/admin/revenue" className={navClass}>
+            Revenue
+          </NavLink>
+          <NavLink to="/admin/users" className={navClass}>
+            Users
+          </NavLink>
+        </div>
+        <div className="flex items-center gap-4">
+          <span className="text-sm text-gray-600">{profile?.full_name}</span>
+          <button
+            onClick={handleSignOut}
+            className="text-sm text-gray-500 hover:text-red-600 transition-colors"
+          >
+            Sign out
+          </button>
+        </div>
       </nav>
-
-      <Outlet />
+      <main className="max-w-6xl mx-auto px-4 py-6">
+        <Outlet />
+      </main>
     </div>
-  );
-}
-
-function NavItem({ to, label, end }) {
-  return (
-    <NavLink
-      to={to}
-      end={end}
-      style={({ isActive }) => ({
-        color: isActive ? "#f0f0f0" : "#555",
-        textDecoration: "none",
-        fontSize: 14,
-        fontWeight: isActive ? 600 : 400,
-        padding: "6px 10px",
-        borderRadius: 6,
-        background: isActive ? "#1c1c1c" : "transparent",
-        transition: "color 0.15s, background 0.15s",
-        whiteSpace: "nowrap",
-      })}
-    >
-      {label}
-    </NavLink>
   );
 }

@@ -12,7 +12,7 @@ export default function OrderQueue() {
 
   async function handleAccept(orderId, weightNum) {
     const order = orders.find(o => o.id === orderId);
-    const priceCents = calculatePrice(weightNum, order?.tier ?? "standard");
+    const priceCents = calculatePrice(weightNum, order?.tier ?? "standard", order?.is_rush ?? false);
     await acceptOrder(orderId, priceCents);
     navigate(`/driver/order/${orderId}`);
   }

@@ -76,19 +76,32 @@ alter publication supabase_realtime add table order_status_history;
 -- Row Level Security
 -- =============================================
 
+-- Helper: read caller's role without triggering RLS (security definer bypasses it).
+-- Used in all admin policies to avoid infinite recursion on the profiles table.
+create or replace function public.get_my_role()
+returns user_role
+language sql
+security definer
+stable
+set search_path = public
+as $$
+  select role from profiles where id = auth.uid()
+$$;
+
 -- Profiles
 alter table profiles enable row level security;
 
 create policy "Users can view own profile"
   on profiles for select using (auth.uid() = id);
 
+create policy "Users can insert own profile"
+  on profiles for insert with check (auth.uid() = id);
+
 create policy "Users can update own profile"
   on profiles for update using (auth.uid() = id);
 
 create policy "Admins can view all profiles"
-  on profiles for select using (
-    exists (select 1 from profiles where id = auth.uid() and role = 'admin')
-  );
+  on profiles for select using (get_my_role() = 'admin');
 
 -- Orders
 alter table orders enable row level security;
@@ -100,9 +113,7 @@ create policy "Drivers see assigned orders"
   on orders for select using (auth.uid() = driver_id);
 
 create policy "Admins see all orders"
-  on orders for select using (
-    exists (select 1 from profiles where id = auth.uid() and role = 'admin')
-  );
+  on orders for select using (get_my_role() = 'admin');
 
 create policy "Customers can create orders"
   on orders for insert with check (auth.uid() = customer_id);
@@ -111,9 +122,7 @@ create policy "Drivers can update assigned orders"
   on orders for update using (auth.uid() = driver_id);
 
 create policy "Admins can update any order"
-  on orders for update using (
-    exists (select 1 from profiles where id = auth.uid() and role = 'admin')
-  );
+  on orders for update using (get_my_role() = 'admin');
 
 -- Order Status History
 alter table order_status_history enable row level security;
@@ -129,9 +138,7 @@ create policy "Drivers see assigned order history"
   );
 
 create policy "Admins see all history"
-  on order_status_history for select using (
-    exists (select 1 from profiles where id = auth.uid() and role = 'admin')
-  );
+  on order_status_history for select using (get_my_role() = 'admin');
 
 create policy "Drivers can insert status updates"
   on order_status_history for insert with check (
@@ -139,9 +146,33 @@ create policy "Drivers can insert status updates"
   );
 
 create policy "Admins can insert status updates"
-  on order_status_history for insert with check (
-    exists (select 1 from profiles where id = auth.uid() and role = 'admin')
+  on order_status_history for insert with check (get_my_role() = 'admin');
+
+-- =============================================
+-- Auto-create profile on signup (Supabase recommended pattern)
+-- Runs server-side in the same transaction as auth.users INSERT,
+-- so the profile always exists by the time onAuthStateChange fires.
+-- security definer bypasses RLS; set search_path prevents search-path injection.
+-- =============================================
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  insert into public.profiles (id, full_name, role)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data ->> 'full_name', ''),
+    coalesce((new.raw_user_meta_data ->> 'role')::user_role, 'customer')
   );
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
 
 -- =============================================
 -- Missing RLS policies (run these in Supabase SQL editor)

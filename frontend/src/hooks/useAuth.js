@@ -1,13 +1,15 @@
 /**
- * @fileoverview Convenience re-export of the useAuth hook.
- * All auth state management (session, profile fetch, role) lives exclusively
- * in ../context/AuthContext. This file exists so consumers can import from
- * hooks/useAuth without needing to know about the context module.
- *
- * Do NOT add any state logic here — adding it would split auth state across
- * two sources and cause stale reads.
+ * @fileoverview useAuth hook — consumes AuthContext.
+ * Kept in its own file so AuthContext.jsx only exports a component (AuthProvider),
+ * satisfying Vite Fast Refresh's requirement that component files not mix
+ * component and non-component exports.
  *
  * @module hooks/useAuth
  */
+import { createContext, useContext } from "react";
 
-export { useAuth } from "../context/AuthContext";
+export const AuthContext = createContext(null);
+
+export function useAuth() {
+  return useContext(AuthContext);
+}

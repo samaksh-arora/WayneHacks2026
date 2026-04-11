@@ -2,6 +2,7 @@ import { createBrowserRouter } from "react-router-dom";
 
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
+import ProtectedRoute from "./components/shared/ProtectedRoute";
 
 import CustomerLayout from "./layouts/CustomerLayout";
 import CustomerDashboard from "./pages/customer/Dashboard";
@@ -26,33 +27,48 @@ export const router = createBrowserRouter([
 
   {
     path: "/customer",
-    element: <CustomerLayout />,
+    element: <ProtectedRoute allowedRoles={["customer"]} />,
     children: [
-      { index: true, element: <CustomerDashboard /> },
-      { path: "schedule", element: <SchedulePickup /> },
-      { path: "order/:orderId", element: <OrderStatus /> },
-      { path: "history", element: <OrderHistory /> },
+      {
+        element: <CustomerLayout />,
+        children: [
+          { index: true, element: <CustomerDashboard /> },
+          { path: "schedule", element: <SchedulePickup /> },
+          { path: "order/:orderId", element: <OrderStatus /> },
+          { path: "history", element: <OrderHistory /> },
+        ],
+      },
     ],
   },
 
   {
     path: "/driver",
-    element: <DriverLayout />,
+    element: <ProtectedRoute allowedRoles={["driver"]} />,
     children: [
-      { index: true, element: <DriverDashboard /> },
-      { path: "queue", element: <OrderQueue /> },
-      { path: "order/:orderId", element: <DriverOrderDetail /> },
+      {
+        element: <DriverLayout />,
+        children: [
+          { index: true, element: <DriverDashboard /> },
+          { path: "queue", element: <OrderQueue /> },
+          { path: "order/:orderId", element: <DriverOrderDetail /> },
+        ],
+      },
     ],
   },
 
   {
     path: "/admin",
-    element: <AdminLayout />,
+    element: <ProtectedRoute allowedRoles={["admin"]} />,
     children: [
-      { index: true, element: <AdminDashboard /> },
-      { path: "orders", element: <AdminOrders /> },
-      { path: "revenue", element: <Revenue /> },
-      { path: "users", element: <AdminUsers /> },
+      {
+        element: <AdminLayout />,
+        children: [
+          { index: true, element: <AdminDashboard /> },
+          { path: "orders", element: <AdminOrders /> },
+          { path: "revenue", element: <Revenue /> },
+          { path: "users", element: <AdminUsers /> },
+        ],
+      },
     ],
   },
 

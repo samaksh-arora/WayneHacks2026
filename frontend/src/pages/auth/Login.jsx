@@ -1,12 +1,21 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
+import { useAuth } from "../../hooks/useAuth";
 
 export default function Login() {
   const navigate = useNavigate();
+  const { user, role, loading: authLoading } = useAuth();
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
+
+  // Navigate once auth state has fully resolved after sign-in
+  useEffect(() => {
+    if (!authLoading && user && role) {
+      navigate(`/${role}`, { replace: true });
+    }
+  }, [user, role, authLoading]);
 
   function handleChange(e) {
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
@@ -17,7 +26,7 @@ export default function Login() {
     setError(null);
     setLoading(true);
 
-    const { data, error: signInError } = await supabase.auth.signInWithPassword({
+    const { error: signInError } = await supabase.auth.signInWithPassword({
       email: form.email,
       password: form.password,
     });
@@ -25,18 +34,8 @@ export default function Login() {
     if (signInError) {
       setError(signInError.message);
       setLoading(false);
-      return;
     }
-
-    // Fetch role and redirect to the right portal
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", data.user.id)
-      .single();
-
-    const role = profile?.role ?? "customer";
-    navigate(`/${role}`);
+    // On success: onAuthStateChange updates AuthContext → useEffect above navigates
   }
 
   return (

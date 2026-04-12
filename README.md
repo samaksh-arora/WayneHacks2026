@@ -1,19 +1,38 @@
 # Sudsly
 
-On-demand laundry pickup and delivery web app.
+On-demand laundry pickup and delivery web app built for WayneHacks 2026.
 
-## Portals
+## Demo and Video Presentation
 
-- **Customer** — Schedule pickup, view order status, see QR code per order
-- **Driver** — View assigned orders queue, mark order status at each step
-- **Admin** — View all active orders, revenue dashboard
+[Sudsly Demo](https://wayne-hacks2026.vercel.app)
+
+[Watch the demo on YouTube](https://www.youtube.com/watch?v=M4qDKe4CvUY)
+
+## About the Project
+
+Sudsly is a full-stack web application that connects customers who need laundry done with Sudsly drivers who pick up, drop off at a laundromat, and deliver it back — all trackable in real time.
+
+### Portals
+
+- **Customer** — Schedule a pickup, track order status in real time, view order history, and scan a QR code per order
+- **Driver** — View assigned order queue, scan QR codes to confirm handoffs, and update order status at each step
+- **Admin** — Monitor all orders, users, and revenue across the platform
+
+### Key Features
+
+- Real-time order tracking with live status updates
+- QR code generation and scanning for order verification
+- Driver and customer review system
+- Dark mode support
+- Role-based access (customer, driver, admin)
 
 ## Tech Stack
 
 - React + Vite
 - Tailwind CSS
 - Supabase (auth, database, realtime)
-- qrcode.react for QR code display
+- qrcode.react / html5-qrcode for QR code display and scanning
+- lucide-react for icons
 - Vercel for deployment
 
 ## Project Structure

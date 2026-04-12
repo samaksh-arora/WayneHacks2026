@@ -1,175 +1,94 @@
 import { useNavigate } from "react-router-dom";
 import { useOrders } from "../../hooks/useOrders";
 import { useAuth } from "../../hooks/useAuth";
-import { formatPrice, formatOrderId } from "../../utils/orderHelpers";
+import OrderQRCode from "../../components/customer/OrderQRCode";
+import StatusBadge from "../../components/shared/StatusBadge";
+import LoadingSpinner from "../../components/shared/LoadingSpinner";
 
-const STATUS_COLOR = {
-  picked_up: "#2563eb",
-  at_laundromat: "#7c3aed",
-  out_for_delivery: "#d97706",
-};
-
-const STATUS_LABEL = {
-  picked_up: "Picked Up",
-  at_laundromat: "At Laundromat",
-  out_for_delivery: "Out for Delivery",
-};
+function formatPickupTime(ts) {
+  if (!ts) return "—";
+  const d = new Date(ts);
+  const now = new Date();
+  const isToday = d.toDateString() === now.toDateString();
+  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  if (isToday) return `Today, ${time}`;
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + `, ${time}`;
+}
 
 export default function DriverDashboard() {
   const { orders, loading } = useOrders();
   const { profile } = useAuth();
   const navigate = useNavigate();
 
-  const myActive = orders.filter(o =>
-    ["picked_up", "at_laundromat", "out_for_delivery"].includes(o.status)
+  if (loading) return <LoadingSpinner />;
+
+  const firstName = profile?.full_name?.split(" ")[0] ?? "Driver";
+  const activeOrders = orders.filter((o) =>
+    ["picked_up", "at_laundromat", "out_for_delivery", "scheduled"].includes(o.status) && o.driver_id
   );
-  const myDelivered = orders.filter(o => o.status === "delivered");
-  const queueCount = orders.filter(o => o.status === "scheduled" && !o.driver_id).length;
-  const earnings = myDelivered.reduce((sum, o) => sum + (o.total_cents ?? 0), 0);
+  const queueCount = orders.filter((o) => o.status === "scheduled" && !o.driver_id).length;
 
   return (
-    <div style={{
-      maxWidth: 520,
-      margin: "0 auto",
-      padding: "24px 16px 48px",
-    }}>
-      <div style={{ marginBottom: 28 }}>
-        <p style={{ color: "#555", fontSize: 13, letterSpacing: 1, textTransform: "uppercase", margin: "0 0 4px" }}>
-          Welcome back
-        </p>
-        <h1 style={{ color: "#f0f0f0", fontSize: 28, fontWeight: 800, margin: 0 }}>
-          {profile?.full_name?.split(" ")[0] ?? "Driver"}
+    <div className="space-y-6">
+      {/* Greeting */}
+      <div>
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-50">
+          Hey, {firstName} 🚗
         </h1>
+        <p className="text-gray-500 dark:text-gray-400 mt-1">
+          {activeOrders.length > 0
+            ? `You have ${activeOrders.length} active assignment${activeOrders.length !== 1 ? "s" : ""}.`
+            : "No active assignments right now."}
+        </p>
       </div>
 
-      <div style={{
-        display: "grid",
-        gridTemplateColumns: "1fr 1fr",
-        gap: 12,
-        marginBottom: 28,
-      }}>
-        <StatCard label="Active" value={loading ? "—" : myActive.length} />
-        <StatCard label="In Queue" value={loading ? "—" : queueCount} />
-        <StatCard label="Delivered" value={loading ? "—" : myDelivered.length} />
-        <StatCard label="Earnings" value={loading ? "—" : formatPrice(earnings)} highlight />
-      </div>
-
-      {myActive.length > 0 && (
-        <div style={{ marginBottom: 24 }}>
-          <p style={{
-            color: "#555",
-            fontSize: 11,
-            fontWeight: 700,
-            letterSpacing: 2,
-            textTransform: "uppercase",
-            margin: "0 0 12px",
-          }}>
-            Active Orders
+      {/* Active assignments */}
+      {activeOrders.length > 0 && (
+        <div className="space-y-3">
+          <p className="text-xs font-semibold text-gray-400 dark:text-gray-600 uppercase tracking-widest">
+            Active Assignments
           </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {myActive.map(o => (
-              <button
-                key={o.id}
-                onClick={() => navigate(`/driver/order/${o.id}`)}
-                style={{
-                  background: "#1c1c1c",
-                  border: "1px solid #2a2a2a",
-                  borderRadius: 10,
-                  padding: "14px 16px",
-                  cursor: "pointer",
-                  textAlign: "left",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: 12,
-                }}
-              >
-                <div style={{ minWidth: 0 }}>
-                  <span style={{
-                    display: "block",
-                    color: "#888",
-                    fontSize: 11,
-                    fontFamily: "monospace",
-                    letterSpacing: 1,
-                    marginBottom: 2,
-                  }}>
-                    {formatOrderId(o.id)}
-                  </span>
-                  <span style={{
-                    display: "block",
-                    color: "#ccc",
-                    fontSize: 14,
-                    whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                  }}>
-                    {o.pickup_address}
-                  </span>
+          {activeOrders.map((order) => (
+            <button
+              key={order.id}
+              onClick={() => navigate(`/driver/order/${order.id}`)}
+              className="w-full text-left card-bordered p-4 hover:shadow-md transition-shadow"
+            >
+              <div className="flex items-start justify-between mb-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-gray-900 dark:text-gray-100 truncate">
+                    {order.customer_name ?? "Customer"}
+                  </p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 truncate">
+                    {order.pickup_address}
+                  </p>
+                  <p className="text-sm text-gray-400 dark:text-gray-600">
+                    {formatPickupTime(order.pickup_time)}
+                  </p>
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                  <span style={{ color: STATUS_COLOR[o.status] ?? "#555", fontSize: 12, fontWeight: 600 }}>
-                    {STATUS_LABEL[o.status] ?? o.status}
-                  </span>
-                  <div style={{
-                    width: 7,
-                    height: 7,
-                    borderRadius: "50%",
-                    background: STATUS_COLOR[o.status] ?? "#3b3b3b",
-                  }} />
-                </div>
-              </button>
-            ))}
-          </div>
+                <StatusBadge status={order.status} />
+              </div>
+              <OrderQRCode order={order} label="Scan to confirm pickup/delivery" />
+            </button>
+          ))}
         </div>
       )}
 
+      {/* Queue CTA */}
       <button
         onClick={() => navigate("/driver/queue")}
-        style={{
-          width: "100%",
-          background: "#2563eb",
-          color: "#fff",
-          border: "none",
-          borderRadius: 10,
-          padding: "18px 0",
-          fontSize: 17,
-          fontWeight: 700,
-          cursor: "pointer",
-          letterSpacing: 0.5,
-        }}
+        className="btn-primary w-full"
       >
-        {queueCount > 0 ? `View Queue (${queueCount})` : "View Queue"}
+        {queueCount > 0 ? `View Order Queue (${queueCount})` : "View Order Queue"}
       </button>
-    </div>
-  );
-}
 
-function StatCard({ label, value, highlight }) {
-  return (
-    <div style={{
-      background: "#1c1c1c",
-      border: "1px solid #2a2a2a",
-      borderRadius: 10,
-      padding: "16px",
-    }}>
-      <p style={{
-        color: "#555",
-        fontSize: 11,
-        fontWeight: 700,
-        letterSpacing: 2,
-        textTransform: "uppercase",
-        margin: "0 0 8px",
-      }}>
-        {label}
-      </p>
-      <p style={{
-        color: highlight ? "#4ade80" : "#f0f0f0",
-        fontSize: 24,
-        fontWeight: 800,
-        margin: 0,
-      }}>
-        {value}
-      </p>
+      {/* Reviews link */}
+      <button
+        onClick={() => navigate("/driver/reviews")}
+        className="w-full text-center text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors py-2"
+      >
+        View your reviews →
+      </button>
     </div>
   );
 }

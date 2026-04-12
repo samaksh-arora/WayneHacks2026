@@ -1,37 +1,27 @@
-const STATUS_COLORS = {
-  scheduled:        { bg: "#1a2340", text: "#3b82f6" },
-  picked_up:        { bg: "#1a1a40", text: "#818cf8" },
-  at_laundromat:    { bg: "#1e1040", text: "#a78bfa" },
-  out_for_delivery: { bg: "#2a1a00", text: "#f59e0b" },
-  delivered:        { bg: "#0d2010", text: "#4ade80" },
-  cancelled:        { bg: "#1e1010", text: "#f87171" },
+const STATUS_LABELS = {
+  scheduled: "Scheduled",
+  picked_up: "Picked Up",
+  at_laundromat: "Cleaning",
+  out_for_delivery: "Ready",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
 };
 
-const STATUS_LABELS = {
-  scheduled:        "Scheduled",
-  picked_up:        "Picked Up",
-  at_laundromat:    "At Laundromat",
-  out_for_delivery: "Out for Delivery",
-  delivered:        "Delivered",
-  cancelled:        "Cancelled",
+const STATUS_CLASSES = {
+  scheduled: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
+  picked_up: "bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400",
+  at_laundromat: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400",
+  out_for_delivery: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
+  delivered: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
+  cancelled: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
 };
 
 export default function StatusBadge({ status }) {
-  const colors = STATUS_COLORS[status] ?? { bg: "#1a1a1a", text: "#888" };
+  const label = STATUS_LABELS[status] ?? status;
+  const classes = STATUS_CLASSES[status] ?? "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400";
   return (
-    <span style={{
-      background: colors.bg,
-      color: colors.text,
-      fontSize: 11,
-      fontWeight: 700,
-      letterSpacing: 1,
-      padding: "3px 8px",
-      borderRadius: 5,
-      textTransform: "uppercase",
-      whiteSpace: "nowrap",
-      display: "inline-block",
-    }}>
-      {STATUS_LABELS[status] ?? status}
+    <span className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${classes}`}>
+      {label}
     </span>
   );
 }

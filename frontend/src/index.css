@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800;14..32,900&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -6,6 +8,7 @@
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
   }
 
   body {
@@ -24,6 +27,8 @@
 }
 
 @layer components {
+  /* ── Shared component utilities ──────────────────────────────────── */
+
   .input-base {
     @apply w-full bg-gray-100 dark:bg-gray-800 rounded-2xl px-4 py-3 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-blue-500 border-0 placeholder:text-gray-400 dark:placeholder:text-gray-500 transition-shadow;
   }
@@ -33,26 +38,190 @@
   }
 
   .card-bordered {
-    @apply bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800;
+    @apply bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm;
   }
 
   .btn-primary {
-    @apply bg-blue-500 hover:bg-blue-600 active:bg-blue-700 text-white font-semibold py-4 rounded-2xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply bg-blue-600 hover:bg-blue-700 active:bg-blue-800 active:scale-[0.99] text-white font-bold py-4 rounded-2xl transition-all shadow-lg shadow-blue-500/25 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none disabled:active:scale-100;
   }
 
   .btn-secondary {
-    @apply bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-semibold py-4 rounded-2xl transition-colors;
+    @apply bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-bold py-4 rounded-2xl transition-colors;
   }
 
   .label {
-    @apply block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2;
+    @apply block text-xs font-bold text-gray-500 dark:text-gray-400 mb-2 uppercase tracking-wider;
   }
 
   .page-heading {
-    @apply text-2xl font-bold text-gray-900 dark:text-gray-50;
+    @apply text-2xl font-black text-gray-900 dark:text-white tracking-tight;
   }
 
   .page-subheading {
     @apply text-sm text-gray-500 dark:text-gray-400 mt-1;
+  }
+
+  /* ── Driver App: Glass Design System ─────────────────────────────── */
+
+  /**
+   * Pitch-black canvas for the driver layout.
+   * Forces the dark aesthetic regardless of the global theme toggle.
+   */
+  .driver-canvas {
+    background: #0A0A0A;
+    min-height: 100vh;
+    color: #FFFFFF;
+  }
+
+  /**
+   * Glass panel — Apple iOS-style translucent card.
+   * Works against the near-black canvas as a crisp dark pane.
+   */
+  .glass {
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+  }
+
+  /** Hover variant — slightly brighter + lift */
+  .glass-hover {
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease,
+      box-shadow 0.18s ease;
+  }
+  .glass-hover:hover {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.13);
+    transform: translateY(-2px);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  }
+  .glass-hover:active {
+    transform: scale(0.985) translateY(0);
+  }
+
+  /** Navigation chrome — slightly more opaque than a card */
+  .glass-nav {
+    background: rgba(10, 10, 10, 0.88);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+  }
+
+  /**
+   * Data label — small, muted, uppercase, letter-spaced.
+   * Used for row labels, section headers, stat captions.
+   */
+  .data-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #888888;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    line-height: 1.4;
+  }
+
+  /**
+   * Data value — large, stark white, bold.
+   * Used for stat numbers, prices, and key data points.
+   */
+  .data-value {
+    font-size: 28px;
+    font-weight: 800;
+    color: #FFFFFF;
+    letter-spacing: -0.5px;
+    line-height: 1;
+  }
+
+  /**
+   * Primary Uber-style CTA button.
+   * Massive touch target — Uber blue with white text.
+   */
+  .driver-cta {
+    background: #276EF1;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: -0.1px;
+    border-radius: 16px;
+    height: 56px;
+    width: 100%;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+  }
+  .driver-cta:hover {
+    background: #1f5fd9;
+    box-shadow: 0 8px 24px rgba(39, 110, 241, 0.35);
+  }
+  .driver-cta:active {
+    transform: scale(0.98);
+  }
+  .driver-cta:disabled {
+    background: rgba(255, 255, 255, 0.07);
+    color: #555555;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  /**
+   * Accept / stark white CTA — maximum contrast per Uber "Go Online" style.
+   */
+  .driver-cta-white {
+    background: #FFFFFF;
+    color: #000000;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: -0.1px;
+    border-radius: 16px;
+    height: 56px;
+    width: 100%;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .driver-cta-white:hover {
+    background: #F0F0F0;
+  }
+  .driver-cta-white:active {
+    transform: scale(0.98);
+  }
+  .driver-cta-white:disabled {
+    background: rgba(255, 255, 255, 0.07);
+    color: #555555;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /** Secondary ghost button */
+  .driver-btn-ghost {
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 15px;
+    border-radius: 16px;
+    height: 52px;
+    width: 100%;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .driver-btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+  .driver-btn-ghost:active {
+    transform: scale(0.99);
   }
 }

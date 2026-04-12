@@ -1,28 +1,50 @@
+import { StarFilledIcon } from "./Icons";
+
+/**
+ * StarRating — read-only star display using SVG stars (no emoji ★).
+ * Renders correctly on both dark (driver) and light (customer) backgrounds.
+ */
 export default function StarRating({ rating, max = 5, size = "md" }) {
-  const sizeClass = size === "lg" ? "text-2xl" : size === "sm" ? "text-sm" : "text-base";
+  const px = size === "lg" ? 22 : size === "sm" ? 12 : 15;
+
   return (
-    <div className={`flex gap-0.5 ${sizeClass}`}>
+    <div style={{ display: "flex", gap: 3 }}>
       {Array.from({ length: max }, (_, i) => (
-        <span key={i} className={i < Math.round(rating) ? "text-yellow-400" : "text-gray-200 dark:text-gray-700"}>
-          ★
-        </span>
+        <StarFilledIcon
+          key={i}
+          size={px}
+          style={{
+            color: i < Math.round(rating) ? "#F59E0B" : "rgba(255,255,255,0.12)",
+          }}
+        />
       ))}
     </div>
   );
 }
 
+/**
+ * StarRatingInput — interactive star picker.
+ */
 export function StarRatingInput({ value, onChange, max = 5 }) {
   return (
-    <div className="flex gap-1">
+    <div style={{ display: "flex", gap: 6 }}>
       {Array.from({ length: max }, (_, i) => (
         <button
           key={i}
           type="button"
           onClick={() => onChange(i + 1)}
-          className={`text-3xl transition-transform hover:scale-110 active:scale-95
-            ${i < value ? "text-yellow-400" : "text-gray-200 dark:text-gray-700"}`}
+          style={{
+            background: "none",
+            border: "none",
+            cursor: "pointer",
+            padding: 2,
+            transition: "transform 0.15s",
+            color: i < value ? "#F59E0B" : "rgba(255,255,255,0.15)",
+          }}
+          onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.15)")}
+          onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
         >
-          ★
+          <StarFilledIcon size={28} />
         </button>
       ))}
     </div>

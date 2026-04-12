@@ -1,10 +1,8 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
-import { useAuth } from "../../hooks/useAuth";
 
 export default function Navbar() {
   const navigate = useNavigate();
-  const { profile } = useAuth();
 
   async function handleLogout() {
     await supabase.auth.signOut();
@@ -37,18 +35,6 @@ export default function Navbar() {
         <NavItem to="/customer" label="Home" end />
         <NavItem to="/customer/schedule" label="Schedule" />
         <NavItem to="/customer/history" label="History" />
-
-        {profile?.full_name && (
-          <span style={{
-            color: "#333",
-            fontSize: 13,
-            padding: "0 10px",
-            borderLeft: "1px solid #1e1e1e",
-            marginLeft: 4,
-          }}>
-            {profile.full_name.split(" ")[0]}
-          </span>
-        )}
 
         <button
           onClick={handleLogout}

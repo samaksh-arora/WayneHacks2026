@@ -12,10 +12,9 @@ const TIME_BLOCKS = [
   { key: "evening", label: "Evening", desc: "5pm – 9pm", hour: 18 },
 ];
 
-// Deterministic mock rating from driver UUID
 function mockRating(id) {
   const n = id ? parseInt(id.replace(/-/g, "").slice(0, 8), 16) : 0;
-  return Math.round(((n % 15) + 35)) / 10; // 3.5 – 5.0
+  return Math.round(((n % 15) + 35)) / 10;
 }
 
 function Stars({ rating }) {
@@ -27,7 +26,6 @@ function Stars({ rating }) {
   );
 }
 
-// Progress bar
 function ProgressBar({ step, total }) {
   return (
     <div className="flex gap-1.5 mb-8">
@@ -43,7 +41,6 @@ function ProgressBar({ step, total }) {
   );
 }
 
-// Toggle switch
 function Toggle({ value, onChange }) {
   return (
     <button
@@ -59,6 +56,13 @@ function Toggle({ value, onChange }) {
     </button>
   );
 }
+
+const STEP_META = [
+  { number: 1, label: "Address" },
+  { number: 2, label: "Schedule" },
+  { number: 3, label: "Details" },
+  { number: 4, label: "Notes" },
+];
 
 export default function SchedulePickup() {
   const navigate = useNavigate();
@@ -135,13 +139,41 @@ export default function SchedulePickup() {
   }
 
   return (
-    <div className="space-y-2">
-      <div className="mb-2">
-        <h1 className="page-heading">Schedule a Pickup</h1>
-        <p className="page-subheading">Just a few quick details.</p>
+    <div className="space-y-6 py-2">
+
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-xs text-blue-500 uppercase tracking-widest mb-1">New Order</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-50">Schedule a Pickup</h1>
+        </div>
+        <span className="text-xs text-gray-400 dark:text-gray-500">
+          Step {step} of 4
+        </span>
       </div>
 
-      <ProgressBar step={step} total={4} />
+      {/* Step indicators */}
+      <div className="grid grid-cols-4 divide-x divide-gray-100 dark:divide-gray-800 border border-gray-100 dark:border-gray-800 rounded-2xl overflow-hidden">
+        {STEP_META.map(({ number, label }) => (
+          <div
+            key={number}
+            className={`p-3 flex flex-col gap-0.5 transition-colors ${
+              number === step
+                ? "bg-blue-50 dark:bg-blue-900/20"
+                : number < step
+                ? "bg-gray-50 dark:bg-gray-900"
+                : ""
+            }`}
+          >
+            <p className={`text-xs font-semibold ${number <= step ? "text-blue-500" : "text-gray-300 dark:text-gray-600"}`}>
+              {String(number).padStart(2, "0")}
+            </p>
+            <p className={`text-xs ${number === step ? "text-gray-900 dark:text-gray-100 font-medium" : "text-gray-400 dark:text-gray-500"}`}>
+              {label}
+            </p>
+          </div>
+        ))}
+      </div>
 
       {error && (
         <div className="px-4 py-3 rounded-2xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-sm">
@@ -151,72 +183,76 @@ export default function SchedulePickup() {
 
       {/* Step 1: Address */}
       {step === 1 && (
-        <div className="card-bordered p-5 space-y-4">
-          <h2 className="font-semibold text-gray-900 dark:text-gray-100">Address</h2>
-          <div>
-            <label className="label">Pickup address</label>
-            <input
-              type="text"
-              value={form.pickup_address}
-              onChange={(e) => update("pickup_address", e.target.value)}
-              placeholder="123 Main St, Apt 4B"
-              className="input-base"
-            />
-          </div>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Same dropoff address</p>
-              <p className="text-xs text-gray-400 dark:text-gray-500">Deliver back to the pickup address</p>
-            </div>
-            <Toggle value={form.same_dropoff} onChange={(v) => update("same_dropoff", v)} />
-          </div>
-          {!form.same_dropoff && (
-            <div>
-              <label className="label">Dropoff address</label>
+        <div className="space-y-4">
+          <p className="text-xs text-blue-500 uppercase tracking-widest">Address</p>
+          <div className="divide-y divide-gray-100 dark:divide-gray-800 border border-gray-100 dark:border-gray-800 rounded-2xl overflow-hidden">
+            <div className="p-5 space-y-2">
+              <label className="label">Pickup address</label>
               <input
                 type="text"
-                value={form.delivery_address}
-                onChange={(e) => update("delivery_address", e.target.value)}
-                placeholder="456 Other St"
+                value={form.pickup_address}
+                onChange={(e) => update("pickup_address", e.target.value)}
+                placeholder="123 Main St, Apt 4B"
                 className="input-base"
               />
             </div>
-          )}
+            <div className="px-5 py-4 flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Same dropoff address</p>
+                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Deliver back to the pickup address</p>
+              </div>
+              <Toggle value={form.same_dropoff} onChange={(v) => update("same_dropoff", v)} />
+            </div>
+            {!form.same_dropoff && (
+              <div className="p-5 space-y-2">
+                <label className="label">Dropoff address</label>
+                <input
+                  type="text"
+                  value={form.delivery_address}
+                  onChange={(e) => update("delivery_address", e.target.value)}
+                  placeholder="456 Other St"
+                  className="input-base"
+                />
+              </div>
+            )}
+          </div>
         </div>
       )}
 
       {/* Step 2: Schedule */}
       {step === 2 && (
-        <div className="card-bordered p-5 space-y-4">
-          <h2 className="font-semibold text-gray-900 dark:text-gray-100">Schedule</h2>
-          <div>
-            <label className="label">Pickup date</label>
-            <input
-              type="date"
-              value={form.pickup_date}
-              min={new Date().toISOString().split("T")[0]}
-              onChange={(e) => update("pickup_date", e.target.value)}
-              className="input-base"
-            />
-          </div>
-          <div>
-            <label className="label">Time window</label>
-            <div className="grid grid-cols-3 gap-2">
-              {TIME_BLOCKS.map(({ key, label, desc }) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => update("time_block", key)}
-                  className={`py-3 rounded-2xl flex flex-col items-center gap-0.5 text-sm font-medium border-2 transition-all
-                    ${form.time_block === key
-                      ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400"
-                      : "border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-400 hover:border-gray-200 dark:hover:border-gray-700"
-                    }`}
-                >
-                  <span className="font-semibold">{label}</span>
-                  <span className="text-xs opacity-70">{desc}</span>
-                </button>
-              ))}
+        <div className="space-y-4">
+          <p className="text-xs text-blue-500 uppercase tracking-widest">Schedule</p>
+          <div className="divide-y divide-gray-100 dark:divide-gray-800 border border-gray-100 dark:border-gray-800 rounded-2xl overflow-hidden">
+            <div className="p-5 space-y-2">
+              <label className="label">Pickup date</label>
+              <input
+                type="date"
+                value={form.pickup_date}
+                min={new Date().toISOString().split("T")[0]}
+                onChange={(e) => update("pickup_date", e.target.value)}
+                className="input-base"
+              />
+            </div>
+            <div className="p-5 space-y-3">
+              <label className="label">Time window</label>
+              <div className="grid grid-cols-3 gap-2">
+                {TIME_BLOCKS.map(({ key, label, desc }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => update("time_block", key)}
+                    className={`py-4 rounded-2xl flex flex-col items-center gap-0.5 text-sm font-medium border-2 transition-all
+                      ${form.time_block === key
+                        ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400"
+                        : "border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-400 hover:border-gray-200 dark:hover:border-gray-700"
+                      }`}
+                  >
+                    <span className="font-semibold">{label}</span>
+                    <span className="text-xs opacity-70">{desc}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -225,9 +261,9 @@ export default function SchedulePickup() {
       {/* Step 3: Details */}
       {step === 3 && (
         <div className="space-y-4">
-          <div className="card-bordered p-5 space-y-4">
-            <h2 className="font-semibold text-gray-900 dark:text-gray-100">Details</h2>
-            <div>
+          <p className="text-xs text-blue-500 uppercase tracking-widest">Details</p>
+          <div className="divide-y divide-gray-100 dark:divide-gray-800 border border-gray-100 dark:border-gray-800 rounded-2xl overflow-hidden">
+            <div className="p-5 space-y-2">
               <label className="label">Estimated weight (lbs)</label>
               <input
                 type="number"
@@ -239,7 +275,7 @@ export default function SchedulePickup() {
                 className="input-base"
               />
             </div>
-            <div>
+            <div className="p-5 space-y-2">
               <label className="label">Service tier</label>
               <select
                 value={form.tier}
@@ -253,61 +289,68 @@ export default function SchedulePickup() {
                 ))}
               </select>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="px-5 py-4 flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Rush order</p>
-                <p className="text-xs text-gray-400 dark:text-gray-500">+$0.80/lb</p>
+                <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">+$0.80/lb</p>
               </div>
               <Toggle value={form.is_rush} onChange={(v) => update("is_rush", v)} />
             </div>
             {priceEstimate != null && (
-              <div className="px-4 py-3 bg-blue-50 dark:bg-blue-900/20 rounded-2xl">
-                <p className="text-sm text-blue-600 dark:text-blue-400 font-semibold">
-                  Estimated total: {formatPrice(priceEstimate)}
-                </p>
+              <div className="px-5 py-4 flex items-center justify-between bg-blue-50 dark:bg-blue-900/20">
+                <p className="text-sm text-gray-500 dark:text-gray-400">Estimated total</p>
+                <p className="text-sm font-bold text-blue-500">{formatPrice(priceEstimate)}</p>
               </div>
             )}
           </div>
 
           {/* Driver selector */}
           {drivers.length > 0 && (
-            <div className="card-bordered p-5 space-y-3">
-              <h2 className="font-semibold text-gray-900 dark:text-gray-100">Preferred Driver</h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Optional — we'll assign the best available driver</p>
-              <button
-                type="button"
-                onClick={() => update("preferred_driver_id", null)}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors
-                  ${form.preferred_driver_id === null
-                    ? "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400"
-                    : "bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-                  }`}
-              >
-                <span className="text-lg">🎲</span>
-                No preference
-                {form.preferred_driver_id === null && <span className="ml-auto text-blue-500">✓</span>}
-              </button>
-              {drivers.map((d) => {
-                const rating = mockRating(d.id);
-                return (
-                  <button
-                    key={d.id}
-                    type="button"
-                    onClick={() => update("preferred_driver_id", d.id)}
-                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors
-                      ${form.preferred_driver_id === d.id
-                        ? "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400"
-                        : "bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-                      }`}
-                  >
-                    <span className="text-lg">🚗</span>
-                    <span className="flex-1 text-left">{d.full_name}</span>
-                    <Stars rating={rating} />
-                    <span className="text-xs text-gray-500">{rating.toFixed(1)}</span>
-                    {form.preferred_driver_id === d.id && <span className="text-blue-500">✓</span>}
-                  </button>
-                );
-              })}
+            <div className="space-y-3">
+              <p className="text-xs text-blue-500 uppercase tracking-widest">Preferred Driver</p>
+              <div className="divide-y divide-gray-100 dark:divide-gray-800 border border-gray-100 dark:border-gray-800 rounded-2xl overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => update("preferred_driver_id", null)}
+                  className={`w-full flex items-center justify-between px-5 py-4 text-sm font-medium transition-colors
+                    ${form.preferred_driver_id === null
+                      ? "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400"
+                      : "hover:bg-gray-50 dark:hover:bg-blue-900/10 text-gray-600 dark:text-gray-400"
+                    }`}
+                >
+                  <span>No preference</span>
+                  {form.preferred_driver_id === null && (
+                    <svg className="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  )}
+                </button>
+                {drivers.map((d) => {
+                  const rating = mockRating(d.id);
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => update("preferred_driver_id", d.id)}
+                      className={`w-full flex items-center gap-3 px-5 py-4 text-sm font-medium transition-colors
+                        ${form.preferred_driver_id === d.id
+                          ? "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400"
+                          : "hover:bg-gray-50 dark:hover:bg-blue-900/10 text-gray-600 dark:text-gray-400"
+                        }`}
+                    >
+                      <span className="flex-1 text-left">{d.full_name}</span>
+                      <Stars rating={rating} />
+                      <span className="text-xs text-gray-400">{rating.toFixed(1)}</span>
+                      {form.preferred_driver_id === d.id && (
+                        <svg className="w-4 h-4 text-blue-500 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-gray-400 dark:text-gray-500 px-1">Optional — we'll assign the best available driver</p>
             </div>
           )}
         </div>
@@ -315,23 +358,25 @@ export default function SchedulePickup() {
 
       {/* Step 4: Notes */}
       {step === 4 && (
-        <div className="card-bordered p-5 space-y-4">
-          <h2 className="font-semibold text-gray-900 dark:text-gray-100">Notes</h2>
-          <div>
-            <label className="label">Special instructions</label>
-            <textarea
-              rows={4}
-              value={form.special_instructions}
-              onChange={(e) => update("special_instructions", e.target.value)}
-              placeholder="e.g. Please use unscented detergent. Ring doorbell twice."
-              className="input-base resize-none"
-            />
+        <div className="space-y-4">
+          <p className="text-xs text-blue-500 uppercase tracking-widest">Notes</p>
+          <div className="border border-gray-100 dark:border-gray-800 rounded-2xl overflow-hidden">
+            <div className="p-5 space-y-2">
+              <label className="label">Special instructions</label>
+              <textarea
+                rows={5}
+                value={form.special_instructions}
+                onChange={(e) => update("special_instructions", e.target.value)}
+                placeholder="e.g. Please use unscented detergent. Ring doorbell twice."
+                className="input-base resize-none"
+              />
+              <p className="text-xs text-gray-400 dark:text-gray-500">Optional — your driver will see this.</p>
+            </div>
           </div>
-          <p className="text-xs text-gray-400 dark:text-gray-600">Optional — your driver will see this.</p>
         </div>
       )}
 
-      {/* Navigation buttons */}
+      {/* Navigation */}
       <div className="flex gap-3 pt-2">
         {step > 1 && (
           <button
@@ -358,7 +403,7 @@ export default function SchedulePickup() {
             onClick={handleSubmit}
             className="btn-primary flex-1"
           >
-            {submitting ? "Scheduling…" : "Schedule Pickup 🧺"}
+            {submitting ? "Scheduling…" : "Schedule Pickup"}
           </button>
         )}
       </div>

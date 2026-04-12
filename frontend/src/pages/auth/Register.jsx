@@ -70,20 +70,19 @@ export default function Register() {
             <label className="label">I am a…</label>
             <div className="grid grid-cols-2 gap-3">
               {[
-                { value: "customer", label: "Customer", emoji: "🧺" },
-                { value: "driver", label: "Driver", emoji: "🚗" },
-              ].map(({ value, label, emoji }) => (
+                { value: "customer", label: "Customer" },
+                { value: "driver", label: "Driver" },
+              ].map(({ value, label }) => (
                 <button
                   key={value}
                   type="button"
                   onClick={() => setForm((f) => ({ ...f, role: value }))}
-                  className={`py-5 rounded-2xl flex flex-col items-center gap-2 font-medium text-sm border-2 transition-all
+                  className={`py-4 rounded-2xl flex items-center justify-center font-medium text-sm border-2 transition-all
                     ${form.role === value
                       ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400"
                       : "border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-500 dark:text-gray-400 hover:border-gray-200 dark:hover:border-gray-700"
                     }`}
                 >
-                  <span className="text-2xl">{emoji}</span>
                   {label}
                 </button>
               ))}

@@ -1,5 +1,6 @@
 import { createBrowserRouter } from "react-router-dom";
 
+import Landing from "./pages/Landing";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 import Preferences from "./pages/auth/Preferences";
@@ -25,6 +26,7 @@ import AdminOrders from "./pages/admin/Orders";
 import AdminUsers from "./pages/admin/Users";
 
 export const router = createBrowserRouter([
+  { path: "/", element: <Landing /> },
   { path: "/login", element: <Login /> },
   { path: "/register", element: <Register /> },
   { path: "/preferences", element: <Preferences /> },

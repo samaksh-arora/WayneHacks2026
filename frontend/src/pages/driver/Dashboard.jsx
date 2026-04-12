@@ -4,6 +4,7 @@ import { useAuth } from "../../hooks/useAuth";
 import OrderQRCode from "../../components/customer/OrderQRCode";
 import StatusBadge from "../../components/shared/StatusBadge";
 import LoadingSpinner from "../../components/shared/LoadingSpinner";
+import { formatPrice } from "../../utils/orderHelpers";
 
 function formatPickupTime(ts) {
   if (!ts) return "—";
@@ -26,7 +27,9 @@ export default function DriverDashboard() {
   const activeOrders = orders.filter((o) =>
     ["picked_up", "at_laundromat", "out_for_delivery", "scheduled"].includes(o.status) && o.driver_id
   );
+  const deliveredOrders = orders.filter((o) => o.status === "delivered");
   const queueCount = orders.filter((o) => o.status === "scheduled" && !o.driver_id).length;
+  const earnings = deliveredOrders.reduce((sum, o) => sum + (o.total_cents ?? 0), 0);
 
   return (
     <div className="space-y-6">
@@ -40,6 +43,25 @@ export default function DriverDashboard() {
             ? `You have ${activeOrders.length} active assignment${activeOrders.length !== 1 ? "s" : ""}.`
             : "No active assignments right now."}
         </p>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 gap-3">
+        {[
+          { label: "Active", value: activeOrders.length },
+          { label: "In Queue", value: queueCount },
+          { label: "Delivered", value: deliveredOrders.length },
+          { label: "Earnings", value: formatPrice(earnings), highlight: true },
+        ].map(({ label, value, highlight }) => (
+          <div key={label} className="card-bordered p-4">
+            <p className="text-xs font-semibold text-gray-400 dark:text-gray-600 uppercase tracking-widest mb-2">
+              {label}
+            </p>
+            <p className={`text-2xl font-bold ${highlight ? "text-green-500" : "text-gray-900 dark:text-gray-50"}`}>
+              {value}
+            </p>
+          </div>
+        ))}
       </div>
 
       {/* Active assignments */}

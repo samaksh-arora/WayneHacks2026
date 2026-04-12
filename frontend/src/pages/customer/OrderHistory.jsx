@@ -8,11 +8,17 @@ export default function OrderHistory() {
   if (loading) return <LoadingSpinner />;
 
   return (
-    <div>
-      <h1 className="text-xl font-bold text-gray-900 mb-6">Order History</h1>
+    <div className="space-y-5">
+      <div>
+        <h1 className="page-heading">Your Orders</h1>
+        <p className="page-subheading">Everything in one place.</p>
+      </div>
 
       {orders.length === 0 ? (
-        <p className="text-sm text-gray-500">No orders yet.</p>
+        <div className="text-center py-16">
+          <p className="text-4xl mb-3">🧺</p>
+          <p className="text-gray-500 dark:text-gray-400">No orders yet.</p>
+        </div>
       ) : (
         <div className="space-y-3">
           {orders.map((order) => (

@@ -1,36 +1,42 @@
 import { Link } from "react-router-dom";
-import { formatOrderId, formatPrice } from "../../utils/orderHelpers";
+import { formatPrice } from "../../utils/orderHelpers";
 import StatusBadge from "../shared/StatusBadge";
 
+function formatPickupTime(ts) {
+  if (!ts) return "—";
+  const d = new Date(ts);
+  const now = new Date();
+  const isToday = d.toDateString() === now.toDateString();
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const isYesterday = d.toDateString() === yesterday.toDateString();
+  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  if (isToday) return `Today, ${time}`;
+  if (isYesterday) return `Yesterday, ${time}`;
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + `, ${time}`;
+}
+
 export default function OrderCard({ order }) {
-  const pickupDate = new Date(order.pickup_time).toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  const priceParts = [
+    order.weight_lbs != null ? `${order.weight_lbs} lbs` : null,
+    order.total_cents != null ? formatPrice(order.total_cents) : null,
+  ].filter(Boolean).join(" · ");
 
   return (
-    <Link
-      to={`/customer/order/${order.id}`}
-      className="block bg-white rounded-xl shadow-sm border border-gray-200 p-4 hover:shadow-md hover:border-blue-200 transition-all"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-sm font-semibold text-gray-800">
-            {formatOrderId(order.id)}
+    <Link to={`/customer/order/${order.id}`} className="block">
+      <div className="card-bordered p-4 flex items-start justify-between gap-3 hover:shadow-md transition-shadow">
+        <div className="min-w-0">
+          <p className="font-semibold text-gray-900 dark:text-gray-100">
+            {formatPickupTime(order.pickup_time)}
           </p>
-          <p className="text-sm text-gray-500 mt-0.5 truncate max-w-xs">
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5 truncate">
             {order.pickup_address}
           </p>
-          <p className="text-xs text-gray-400 mt-1">{pickupDate}</p>
+          {priceParts && (
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{priceParts}</p>
+          )}
         </div>
-        <div className="flex flex-col items-end gap-1 shrink-0">
-          <StatusBadge status={order.status} />
-          <p className="text-sm font-medium text-gray-700">
-            {order.total_cents != null ? formatPrice(order.total_cents) : "TBD"}
-          </p>
-        </div>
+        <StatusBadge status={order.status} />
       </div>
     </Link>
   );

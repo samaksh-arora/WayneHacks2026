@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../hooks/useAuth";
+import ThemeToggle from "../../components/shared/ThemeToggle";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -10,7 +11,6 @@ export default function Login() {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // Navigate once auth state has fully resolved after sign-in
   useEffect(() => {
     if (!authLoading && user && role) {
       navigate(`/${role}`, { replace: true });
@@ -25,70 +25,76 @@ export default function Login() {
     e.preventDefault();
     setError(null);
     setLoading(true);
-
     const { error: signInError } = await supabase.auth.signInWithPassword({
       email: form.email,
       password: form.password,
     });
-
     if (signInError) {
       setError(signInError.message);
       setLoading(false);
     }
-    // On success: onAuthStateChange updates AuthContext → useEffect above navigates
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="bg-white p-8 rounded-2xl shadow-md w-full max-w-md">
-        <h1 className="text-2xl font-bold mb-6 text-center">Log in to Sudsly</h1>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex flex-col items-center justify-center px-4">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
+
+      <div className="mb-8 text-center">
+        <h1 className="text-4xl font-bold text-gray-900 dark:text-gray-50">Sudsly</h1>
+        <p className="text-gray-500 dark:text-gray-400 mt-1">Fresh laundry, zero effort.</p>
+      </div>
+
+      <div className="card-bordered w-full max-w-sm p-7">
+        <h2 className="text-xl font-bold text-gray-900 dark:text-gray-50 mb-6">Welcome back</h2>
 
         {error && (
-          <p className="mb-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-3">
+          <div className="mb-4 px-4 py-3 rounded-2xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-sm">
             {error}
-          </p>
+          </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <label className="label">Email</label>
             <input
               name="email"
               type="email"
               required
               value={form.email}
               onChange={handleChange}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="jane@example.com"
+              placeholder="you@example.com"
+              className="input-base"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <label className="label">Password</label>
             <input
               name="password"
               type="password"
               required
               value={form.password}
               onChange={handleChange}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="Your password"
+              className="input-base"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-blue-600 text-white py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
+            className="btn-primary w-full mt-2"
           >
-            {loading ? "Logging in..." : "Log in"}
+            {loading ? "Signing in…" : "Sign in"}
           </button>
         </form>
 
-        <p className="mt-4 text-sm text-center text-gray-500">
-          Don't have an account?{" "}
-          <Link to="/register" className="text-blue-600 hover:underline">
-            Sign up
+        <p className="mt-5 text-sm text-center text-gray-500 dark:text-gray-400">
+          New here?{" "}
+          <Link to="/register" className="text-blue-500 font-medium hover:underline">
+            Create an account
           </Link>
         </p>
       </div>

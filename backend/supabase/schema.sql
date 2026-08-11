@@ -175,7 +175,13 @@ create trigger on_auth_user_created
   for each row execute function public.handle_new_user();
 
 -- =============================================
--- Missing RLS policies (run these in Supabase SQL editor)
+-- Additional schema changes are in:
+--   backend/supabase/migrations/001_production_ready.sql
+-- Run that file in the Supabase SQL Editor to apply:
+--   - The two missing driver RLS policies below
+--   - weight_lbs, tier, is_rush, payment_status, stripe_payment_intent_id on orders
+--   - address on profiles
+--   - reviews table with full RLS
 -- =============================================
 
 -- Drivers need to see unassigned scheduled orders so they can claim them.

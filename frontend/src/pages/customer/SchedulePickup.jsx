@@ -1,45 +1,21 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { loadStripe } from "@stripe/stripe-js";
+import { Elements } from "@stripe/react-stripe-js";
 import { useOrders } from "../../hooks/useOrders";
 import { useAuth } from "../../hooks/useAuth";
 import { supabase } from "../../lib/supabase";
 import { calculatePrice, TIERS, getTierName } from "../../utils/pricing";
 import { formatPrice } from "../../utils/orderHelpers";
+import CheckoutForm from "../../components/customer/CheckoutForm";
+
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
 
 const TIME_BLOCKS = [
-  { key: "morning", label: "Morning", desc: "8am – 12pm", hour: 10 },
+  { key: "morning",   label: "Morning",   desc: "8am – 12pm", hour: 10 },
   { key: "afternoon", label: "Afternoon", desc: "12pm – 5pm", hour: 14 },
-  { key: "evening", label: "Evening", desc: "5pm – 9pm", hour: 18 },
+  { key: "evening",   label: "Evening",   desc: "5pm – 9pm",  hour: 18 },
 ];
-
-function mockRating(id) {
-  const n = id ? parseInt(id.replace(/-/g, "").slice(0, 8), 16) : 0;
-  return Math.round(((n % 15) + 35)) / 10;
-}
-
-function Stars({ rating }) {
-  return (
-    <span className="text-yellow-400 text-sm">
-      {"★".repeat(Math.round(rating))}
-      {"☆".repeat(5 - Math.round(rating))}
-    </span>
-  );
-}
-
-function ProgressBar({ step, total }) {
-  return (
-    <div className="flex gap-1.5 mb-8">
-      {Array.from({ length: total }, (_, i) => (
-        <div
-          key={i}
-          className={`h-1 flex-1 rounded-full transition-colors ${
-            i < step ? "bg-blue-500" : "bg-gray-200 dark:bg-gray-700"
-          }`}
-        />
-      ))}
-    </div>
-  );
-}
 
 function Toggle({ value, onChange }) {
   return (
@@ -62,6 +38,7 @@ const STEP_META = [
   { number: 2, label: "Schedule" },
   { number: 3, label: "Details" },
   { number: 4, label: "Notes" },
+  { number: 5, label: "Payment" },
 ];
 
 export default function SchedulePickup() {
@@ -70,8 +47,10 @@ export default function SchedulePickup() {
   const { profile } = useAuth();
   const [step, setStep] = useState(1);
   const [drivers, setDrivers] = useState([]);
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const [clientSecret, setClientSecret] = useState(null);
+  const [advancingToPayment, setAdvancingToPayment] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({
     pickup_address: profile?.address ?? "",
@@ -116,9 +95,27 @@ export default function SchedulePickup() {
     return true;
   }
 
-  async function handleSubmit() {
+  async function handleAdvanceToPayment() {
+    if (!priceEstimate) return;
     setError(null);
+    setAdvancingToPayment(true);
+    try {
+      const { data, error: fnError } = await supabase.functions.invoke("create-payment-intent", {
+        body: { amount_cents: priceEstimate },
+      });
+      if (fnError) throw fnError;
+      setClientSecret(data.clientSecret);
+      setStep(5);
+    } catch (err) {
+      setError(err.message ?? "Could not initialise payment. Please try again.");
+    } finally {
+      setAdvancingToPayment(false);
+    }
+  }
+
+  async function handlePaymentSuccess(paymentIntentId) {
     setSubmitting(true);
+    setError(null);
     try {
       await createOrder({
         pickup_address: form.pickup_address,
@@ -129,6 +126,8 @@ export default function SchedulePickup() {
         is_rush: form.is_rush,
         special_instructions: form.special_instructions || null,
         total_cents: priceEstimate,
+        payment_status: "paid",
+        stripe_payment_intent_id: paymentIntentId,
       });
       navigate("/customer");
     } catch (err) {
@@ -148,12 +147,12 @@ export default function SchedulePickup() {
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-50">Schedule a Pickup</h1>
         </div>
         <span className="text-xs text-gray-400 dark:text-gray-500">
-          Step {step} of 4
+          Step {step} of 5
         </span>
       </div>
 
       {/* Step indicators */}
-      <div className="grid grid-cols-4 divide-x divide-gray-100 dark:divide-gray-800 border border-gray-100 dark:border-gray-800 rounded-2xl overflow-hidden">
+      <div className="grid grid-cols-5 divide-x divide-gray-100 dark:divide-gray-800 border border-gray-100 dark:border-gray-800 rounded-2xl overflow-hidden">
         {STEP_META.map(({ number, label }) => (
           <div
             key={number}
@@ -325,30 +324,25 @@ export default function SchedulePickup() {
                     </svg>
                   )}
                 </button>
-                {drivers.map((d) => {
-                  const rating = mockRating(d.id);
-                  return (
-                    <button
-                      key={d.id}
-                      type="button"
-                      onClick={() => update("preferred_driver_id", d.id)}
-                      className={`w-full flex items-center gap-3 px-5 py-4 text-sm font-medium transition-colors
-                        ${form.preferred_driver_id === d.id
-                          ? "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400"
-                          : "hover:bg-gray-50 dark:hover:bg-blue-900/10 text-gray-600 dark:text-gray-400"
-                        }`}
-                    >
-                      <span className="flex-1 text-left">{d.full_name}</span>
-                      <Stars rating={rating} />
-                      <span className="text-xs text-gray-400">{rating.toFixed(1)}</span>
-                      {form.preferred_driver_id === d.id && (
-                        <svg className="w-4 h-4 text-blue-500 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      )}
-                    </button>
-                  );
-                })}
+                {drivers.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => update("preferred_driver_id", d.id)}
+                    className={`w-full flex items-center gap-3 px-5 py-4 text-sm font-medium transition-colors
+                      ${form.preferred_driver_id === d.id
+                        ? "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400"
+                        : "hover:bg-gray-50 dark:hover:bg-blue-900/10 text-gray-600 dark:text-gray-400"
+                      }`}
+                  >
+                    <span className="flex-1 text-left">{d.full_name}</span>
+                    {form.preferred_driver_id === d.id && (
+                      <svg className="w-4 h-4 text-blue-500 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    )}
+                  </button>
+                ))}
               </div>
               <p className="text-xs text-gray-400 dark:text-gray-500 px-1">Optional — we'll assign the best available driver</p>
             </div>
@@ -373,40 +367,99 @@ export default function SchedulePickup() {
               <p className="text-xs text-gray-400 dark:text-gray-500">Optional — your driver will see this.</p>
             </div>
           </div>
+
+          {/* Order summary before payment */}
+          {priceEstimate != null && (
+            <div className="border border-gray-100 dark:border-gray-800 rounded-2xl divide-y divide-gray-100 dark:divide-gray-800">
+              <div className="px-5 py-3 flex justify-between text-sm">
+                <span className="text-gray-500 dark:text-gray-400">Service</span>
+                <span className="font-medium text-gray-900 dark:text-gray-100">{getTierName(form.tier)}{form.is_rush ? " · Rush" : ""}</span>
+              </div>
+              <div className="px-5 py-3 flex justify-between text-sm">
+                <span className="text-gray-500 dark:text-gray-400">Weight</span>
+                <span className="font-medium text-gray-900 dark:text-gray-100">{weightNum} lbs</span>
+              </div>
+              <div className="px-5 py-3 flex justify-between text-sm font-bold">
+                <span className="text-gray-700 dark:text-gray-300">Total</span>
+                <span className="text-blue-500">{formatPrice(priceEstimate)}</span>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Navigation */}
-      <div className="flex gap-3 pt-2">
-        {step > 1 && (
-          <button
-            type="button"
-            onClick={() => setStep((s) => s - 1)}
-            className="btn-secondary flex-1"
+      {/* Step 5: Payment */}
+      {step === 5 && clientSecret && (
+        <div className="space-y-4">
+          <p className="text-xs text-blue-500 uppercase tracking-widest">Payment</p>
+          <Elements
+            stripe={stripePromise}
+            options={{
+              clientSecret,
+              appearance: {
+                theme: document.documentElement.classList.contains("dark") ? "night" : "stripe",
+                variables: { colorPrimary: "#3b82f6" },
+              },
+            }}
           >
-            Back
-          </button>
-        )}
-        {step < 4 ? (
-          <button
-            type="button"
-            disabled={!canAdvance()}
-            onClick={() => setStep((s) => s + 1)}
-            className="btn-primary flex-1"
-          >
-            Continue
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={handleSubmit}
-            className="btn-primary flex-1"
-          >
-            {submitting ? "Scheduling…" : "Schedule Pickup"}
-          </button>
-        )}
-      </div>
+            <CheckoutForm
+              amount={priceEstimate}
+              onSuccess={handlePaymentSuccess}
+              onError={setError}
+            />
+          </Elements>
+          {submitting && (
+            <p className="text-sm text-center text-gray-500 dark:text-gray-400">
+              Saving your order…
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Navigation — hidden on step 5 (CheckoutForm owns its submit button) */}
+      {step < 5 && (
+        <div className="flex gap-3 pt-2">
+          {step > 1 && (
+            <button
+              type="button"
+              onClick={() => setStep((s) => s - 1)}
+              className="btn-secondary flex-1"
+            >
+              Back
+            </button>
+          )}
+          {step < 4 ? (
+            <button
+              type="button"
+              disabled={!canAdvance()}
+              onClick={() => setStep((s) => s + 1)}
+              className="btn-primary flex-1"
+            >
+              Continue
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={!canAdvance() || !priceEstimate || advancingToPayment}
+              onClick={handleAdvanceToPayment}
+              className="btn-primary flex-1"
+            >
+              {advancingToPayment ? "Loading…" : "Continue to Payment"}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Back button on step 5 */}
+      {step === 5 && (
+        <button
+          type="button"
+          onClick={() => { setStep(4); setClientSecret(null); setError(null); }}
+          className="btn-secondary w-full"
+        >
+          Back
+        </button>
+      )}
     </div>
   );
 }

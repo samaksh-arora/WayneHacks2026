@@ -1,22 +1,64 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { supabase } from "../../lib/supabase";
+import { useReviews } from "../../hooks/useReviews";
 import { StarRatingInput } from "../../components/shared/StarRating";
+import LoadingSpinner from "../../components/shared/LoadingSpinner";
 
 export default function ReviewDriver() {
   const { orderId } = useParams();
   const navigate = useNavigate();
+  const { submitReview } = useReviews();
+
+  const [order, setOrder] = useState(null);
+  const [loadingOrder, setLoadingOrder] = useState(true);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [repeatDriver, setRepeatDriver] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState(null);
   const [submitted, setSubmitted] = useState(false);
 
-  function handleSubmit(e) {
+  useEffect(() => {
+    supabase
+      .from("orders")
+      .select("id, driver_id, status")
+      .eq("id", orderId)
+      .single()
+      .then(({ data, error: err }) => {
+        if (err) setError("Order not found.");
+        else setOrder(data);
+        setLoadingOrder(false);
+      });
+  }, [orderId]);
+
+  async function handleSubmit(e) {
     e.preventDefault();
-    // Would POST to Supabase reviews table here
-    console.log("[ReviewDriver] Submitting:", { orderId, rating, comment, repeatDriver });
-    setSubmitted(true);
-    setTimeout(() => navigate("/customer"), 1500);
+    if (!order?.driver_id) {
+      setError("No driver assigned to this order yet.");
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      await submitReview({
+        orderId,
+        revieweeId: order.driver_id,
+        reviewerRole: "customer",
+        rating,
+        comment,
+        repeatDriver,
+      });
+      setSubmitted(true);
+      setTimeout(() => navigate("/customer"), 1500);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
   }
+
+  if (loadingOrder) return <LoadingSpinner />;
 
   if (submitted) {
     return (
@@ -24,6 +66,15 @@ export default function ReviewDriver() {
         <p className="text-5xl">🙌</p>
         <p className="text-xl font-semibold text-gray-900 dark:text-gray-50">Thanks for the feedback!</p>
         <p className="text-sm text-gray-500 dark:text-gray-400">Heading back to your dashboard…</p>
+      </div>
+    );
+  }
+
+  if (!order?.driver_id) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 gap-4">
+        <p className="text-gray-500 dark:text-gray-400 text-sm">No driver has been assigned to this order yet.</p>
+        <button onClick={() => navigate(-1)} className="btn-secondary">Go back</button>
       </div>
     );
   }
@@ -41,14 +92,18 @@ export default function ReviewDriver() {
         <p className="page-subheading">Your feedback helps the community.</p>
       </div>
 
+      {error && (
+        <div className="px-4 py-3 rounded-2xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-sm">
+          {error}
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="space-y-5">
-        {/* Star rating */}
         <div className="card-bordered p-5 flex flex-col items-center gap-3">
           <p className="text-sm font-medium text-gray-700 dark:text-gray-300">How was your driver?</p>
           <StarRatingInput value={rating} onChange={setRating} />
         </div>
 
-        {/* Comment */}
         <div className="card-bordered p-5 space-y-3">
           <label className="label">Leave a comment</label>
           <textarea
@@ -60,7 +115,6 @@ export default function ReviewDriver() {
           />
         </div>
 
-        {/* Repeat driver toggle */}
         <div className="card-bordered p-5 flex items-center justify-between">
           <div>
             <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">Request this driver again?</p>
@@ -81,10 +135,10 @@ export default function ReviewDriver() {
 
         <button
           type="submit"
-          disabled={rating === 0}
+          disabled={rating === 0 || submitting}
           className="btn-primary w-full"
         >
-          Submit Review ⭐
+          {submitting ? "Submitting…" : "Submit Review"}
         </button>
       </form>
     </div>

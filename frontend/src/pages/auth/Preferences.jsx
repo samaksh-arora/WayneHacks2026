@@ -12,7 +12,7 @@ const DETERGENT_OPTIONS = [
 const FOLD_OPTIONS = [
   { value: "standard", label: "Standard Fold", emoji: "👕" },
   { value: "hanging", label: "Hanging", emoji: "🪝" },
-  { value: "konmari", label: "Marie Kondo", emoji: "✨" },
+  { value: "konmari", label: "Compact", emoji: "✨" },
 ];
 
 export default function Preferences() {

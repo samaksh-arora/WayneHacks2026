@@ -42,7 +42,7 @@ export default function AdminDashboard() {
     <div className="space-y-8">
       <div>
         <h1 className="page-heading">Dashboard</h1>
-        <p className="page-subheading">Here's what's happening today.</p>
+        <p className="page-subheading">All time.</p>
       </div>
 
       {/* Stat cards */}

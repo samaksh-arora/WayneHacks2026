@@ -23,7 +23,7 @@ export default function OrderQueue() {
     <div className="space-y-5">
       <div>
         <h1 className="page-heading">Order Queue</h1>
-        <p className="page-subheading">Available pickups near you.</p>
+        <p className="page-subheading">Open orders.</p>
       </div>
 
       {queue.length === 0 ? (

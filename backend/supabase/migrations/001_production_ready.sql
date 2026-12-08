@@ -1,12 +1,15 @@
 -- =============================================
 -- Migration 001: Production Ready
--- Run this entire file in the Supabase SQL Editor
+-- Run this entire file in the Supabase SQL Editor (after schema.sql).
+-- Safe to re-run: policies are dropped before being recreated.
 -- =============================================
 
 -- 1. Missing RLS policies: drivers claiming unassigned orders
+drop policy if exists "Drivers see unassigned scheduled orders" on orders;
 create policy "Drivers see unassigned scheduled orders"
   on orders for select using (status = 'scheduled' and driver_id is null);
 
+drop policy if exists "Drivers can claim unassigned scheduled orders" on orders;
 create policy "Drivers can claim unassigned scheduled orders"
   on orders for update using (status = 'scheduled' and driver_id is null);
 
@@ -43,6 +46,7 @@ create index if not exists idx_reviews_order    on reviews (order_id);
 alter table reviews enable row level security;
 
 -- Customers can review the driver on a delivered order they own
+drop policy if exists "Customers can insert reviews" on reviews;
 create policy "Customers can insert reviews"
   on reviews for insert with check (
     auth.uid() = reviewer_id
@@ -56,6 +60,7 @@ create policy "Customers can insert reviews"
   );
 
 -- Drivers can review customers on orders they drove (future UI)
+drop policy if exists "Drivers can insert reviews" on reviews;
 create policy "Drivers can insert reviews"
   on reviews for insert with check (
     auth.uid() = reviewer_id
@@ -69,13 +74,16 @@ create policy "Drivers can insert reviews"
   );
 
 -- Users can see reviews written about them
+drop policy if exists "Users see reviews about them" on reviews;
 create policy "Users see reviews about them"
   on reviews for select using (auth.uid() = reviewee_id);
 
 -- Reviewers can see reviews they submitted
+drop policy if exists "Reviewers see own reviews" on reviews;
 create policy "Reviewers see own reviews"
   on reviews for select using (auth.uid() = reviewer_id);
 
 -- Admins see everything
+drop policy if exists "Admins see all reviews" on reviews;
 create policy "Admins see all reviews"
   on reviews for select using (get_my_role() = 'admin');

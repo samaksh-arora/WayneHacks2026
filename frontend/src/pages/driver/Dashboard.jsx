@@ -51,7 +51,7 @@ export default function DriverDashboard() {
           { label: "Active", value: activeOrders.length },
           { label: "In Queue", value: queueCount },
           { label: "Delivered", value: deliveredOrders.length },
-          { label: "Earnings", value: formatPrice(earnings) },
+          { label: "Order value", value: formatPrice(earnings) },
         ].map(({ label, value }) => (
           <div key={label} className="p-4 flex flex-col gap-1">
             <p className="text-xs text-gray-400 dark:text-gray-500">{label}</p>

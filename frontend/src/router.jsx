@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 
 import Landing from "./pages/Landing";
 import Login from "./pages/auth/Login";
@@ -25,6 +25,11 @@ import AdminDashboard from "./pages/admin/Dashboard";
 import AdminOrders from "./pages/admin/Orders";
 import AdminUsers from "./pages/admin/Users";
 
+import PartnerLayout from "./layouts/PartnerLayout";
+import PartnerToday from "./pages/partner/Today";
+import PartnerBoard from "./pages/partner/Board";
+import PartnerMachines from "./pages/partner/Machines";
+
 export const router = createBrowserRouter([
   { path: "/", element: <Landing /> },
   { path: "/login", element: <Login /> },
@@ -42,6 +47,7 @@ export const router = createBrowserRouter([
           { path: "schedule", element: <SchedulePickup /> },
           { path: "order/:orderId", element: <OrderStatus /> },
           { path: "history", element: <OrderHistory /> },
+          { path: "orders", element: <Navigate to="/customer/history" replace /> },
           { path: "reviews", element: <CustomerReviews /> },
           { path: "review/:orderId", element: <ReviewDriver /> },
         ],
@@ -75,6 +81,24 @@ export const router = createBrowserRouter([
           { index: true, element: <AdminDashboard /> },
           { path: "orders", element: <AdminOrders /> },
           { path: "users", element: <AdminUsers /> },
+        ],
+      },
+    ],
+  },
+
+  // Laundromat partner dashboard: PROTOTYPE. There is no "partner" role in the
+  // database yet (adding one is a schema change), so for now it reuses the admin
+  // role's read access. It writes nothing to the database.
+  {
+    path: "/partner",
+    element: <ProtectedRoute allowedRoles={["admin"]} />,
+    children: [
+      {
+        element: <PartnerLayout />,
+        children: [
+          { index: true, element: <PartnerToday /> },
+          { path: "board", element: <PartnerBoard /> },
+          { path: "machines", element: <PartnerMachines /> },
         ],
       },
     ],

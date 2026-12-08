@@ -35,6 +35,9 @@ export default function AdminLayout() {
             <NavLink to="/admin/users" className={navClass}>
               Users
             </NavLink>
+            <NavLink to="/partner" className={navClass}>
+              Partner (Prototype)
+            </NavLink>
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
